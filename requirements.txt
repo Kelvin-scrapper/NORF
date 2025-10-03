@@ -1,0 +1,7 @@
+# Data Processing Requirements
+pandas>=1.3.0
+openpyxl>=3.0.0
+
+# VFF Data Downloader Requirements
+undetected-chromedriver>=3.5.0
+selenium>=4.0.0

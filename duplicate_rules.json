@@ -1,0 +1,110 @@
+{
+  "duplicate_handling_rules": [
+    {
+      "row_name": "Internasjonale obligasjonsfond",
+      "detection_method": "row_position",
+      "rules": [
+        {
+          "condition": "row_index < 43",
+          "target_code_pattern": "OTHERFUND.INTERBOND",
+          "description": "Before Obligasjonsfond section - maps to OTHERFUND"
+        },
+        {
+          "condition": "row_index >= 43",
+          "target_code_pattern": "BONDFUND.INTERBOND",
+          "description": "In Obligasjonsfond section - maps to BONDFUND"
+        }
+      ]
+    },
+    {
+      "row_name": "Andre rentefond",
+      "detection_method": "occurrence",
+      "rules": [
+        {
+          "occurrence": 1,
+          "target_code_pattern": ".OTHERFUND.M",
+          "exclude_pattern": ".OTHER.",
+          "description": "First occurrence - parent level"
+        },
+        {
+          "occurrence": 2,
+          "target_code_pattern": ".OTHERFUND.OTHER.M",
+          "description": "Second occurrence - child level"
+        }
+      ]
+    },
+    {
+      "row_name": "Likviditetsfond",
+      "detection_method": "occurrence",
+      "rules": [
+        {
+          "occurrence": 1,
+          "target_code_pattern": ".LIQUIDFUND.M",
+          "exclude_patterns": [".LIQUID.", ".INTERLIQUID"],
+          "description": "First occurrence - parent level"
+        },
+        {
+          "occurrence": 2,
+          "target_code_pattern": ".LIQUIDFUND.LIQUID.M",
+          "description": "Second occurrence - child level"
+        }
+      ]
+    },
+    {
+      "row_name": "Norske fond",
+      "detection_method": "occurrence",
+      "rules": [
+        {
+          "occurrence": 1,
+          "target_code_pattern": ".NORWFUND.M",
+          "match_count": {"field": "NORWFUND", "count": 1},
+          "description": "First occurrence - parent level"
+        },
+        {
+          "occurrence": 2,
+          "target_code_pattern": ".NORWFUND.NORWFUND.M",
+          "description": "Second occurrence - child level"
+        }
+      ]
+    },
+    {
+      "row_name": "Kombinasjonsfond",
+      "detection_method": "occurrence",
+      "rules": [
+        {
+          "occurrence": 1,
+          "target_code_pattern": ".COMBFUND.M",
+          "match_count": {"field": "COMBFUND", "count": 1},
+          "description": "First occurrence - parent level"
+        },
+        {
+          "occurrence": 2,
+          "target_code_pattern": ".COMBFUND.COMBFUND.M",
+          "description": "Second occurrence - child level"
+        }
+      ]
+    },
+    {
+      "row_name": "Norsk/Internasjonalt",
+      "detection_method": "occurrence",
+      "rules": [
+        {
+          "occurrence": 1,
+          "target_code_pattern": "EQUITFUND.NORWINTER.M",
+          "match_count": {"field": "NORWINTER", "count": 1},
+          "description": "First occurrence - under EQUITFUND"
+        },
+        {
+          "occurrence": 2,
+          "target_code_pattern": "NORWINTER.NORWINTER.M",
+          "description": "Second occurrence - separate hierarchy"
+        }
+      ]
+    }
+  ],
+  "normalization_rules": {
+    "case_insensitive": true,
+    "trim_whitespace": true,
+    "normalize_case": "lower"
+  }
+}
