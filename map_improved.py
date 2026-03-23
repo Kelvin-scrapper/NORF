@@ -365,8 +365,8 @@ class ImprovedNORFDataMapper:
                 # Single period - could be decimal or thousand separator
                 # If there are more than 3 digits after the period, it's likely a thousand separator
                 parts = str_value.split('.')
-                if len(parts) == 2 and len(parts[1]) > 3:
-                    # Likely thousand separator
+                if len(parts) == 2 and len(parts[1]) >= 3:
+                    # Likely thousand separator (e.g. "53.657" = 53,657 in Norwegian format)
                     str_value = str_value.replace('.', '')
                 # Otherwise assume it's a decimal point
 
@@ -384,7 +384,7 @@ class ImprovedNORFDataMapper:
     def extract_date_from_filename(self, filename: str) -> str:
         """Extract date from filename and convert to YYYY-MM format."""
         try:
-            month_pattern = r'-(january|february|march|april|may|june|july|august|september|october|november|december)-(\d{4})'
+            month_pattern = r'-(january|february|march|april|may|june|july|august|september|october|november|december|januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember)-(\d{4})'
             match = re.search(month_pattern, filename.lower())
 
             if match:
@@ -395,7 +395,11 @@ class ImprovedNORFDataMapper:
                     'january': '01', 'february': '02', 'march': '03',
                     'april': '04', 'may': '05', 'june': '06',
                     'july': '07', 'august': '08', 'september': '09',
-                    'october': '10', 'november': '11', 'december': '12'
+                    'october': '10', 'november': '11', 'december': '12',
+                    # Norwegian month names
+                    'januar': '01', 'februar': '02', 'mars': '03',
+                    'mai': '05', 'juni': '06', 'juli': '07',
+                    'oktober': '10', 'desember': '12'
                 }
 
                 month_num = month_mapping.get(month_name, '01')
@@ -552,8 +556,10 @@ class ImprovedNORFDataMapper:
                     print(f"[DATA] Found data starting at row {data_start_row + 1}")
                     break
 
-            # Load the data with the correct header row
-            self.source_data = pd.read_excel(source_file, sheet_name=sheet_name, skiprows=data_start_row)
+            # Load the data with the correct header row; use dtype=object so that
+            # Norwegian-formatted string cells (e.g. "1.461" = 1,461) are not coerced
+            # to float by pandas before _parse_norwegian_number can handle them.
+            self.source_data = pd.read_excel(source_file, sheet_name=sheet_name, skiprows=data_start_row, dtype=object)
             self.source_data = self.source_data.dropna(how='all')
 
             # Rename the first column to 'Navn' if it's not already
@@ -851,10 +857,14 @@ class ImprovedNORFDataMapper:
         best_match = None
         best_score = 0
 
+        # Exact case-sensitive match first (handles rows that differ only by capitalisation)
+        if source_row in config_rows:
+            return source_row
+
         for config_row in config_rows:
             config_clean = self._clean_norwegian_text(config_row).lower()
 
-            # Exact match
+            # Exact case-insensitive match
             if source_clean == config_clean:
                 return config_row
 
@@ -930,9 +940,11 @@ class ImprovedNORFDataMapper:
         elif source_row == "Total" or source_row.lower() == "total":
             return "Total"
 
-        # Handle Norsk/Internasjonalt rows specifically
-        elif "norsk/internasjonalt" in source_row.lower():
+        # Handle Norsk/Internasjonalt rows specifically (case-sensitive: capital I = parent, lowercase i = child)
+        elif source_row == "Norsk/Internasjonalt":
             return "Norsk/Internasjonalt"
+        elif source_row == "Norsk/internasjonalt":
+            return "Norsk/internasjonalt"
 
         # For non-duplicate cases, use the standard matching logic
         return self._find_best_row_match(source_row)
@@ -1059,21 +1071,13 @@ class ImprovedNORFDataMapper:
                     print(f"[CONTEXT-V2] Row {row_idx} Occ{occurrence_num}: Using .LIQUIDFUND.LIQUID.M for '{config_row}'")
                     return liquid_liquid
 
-        # Special handling for "Norske fond" / "Norske Fond"
+        # Special handling for "Norske fond" (lowercase f)
+        # "Norske Fond" (capital F) is the parent row, "Norske fond" is the child row
         elif config_row == "Norske fond":
-            # CORRECTED: The two rows have the SAME value but should map to DIFFERENT codes
-            # Row 1 (Norske Fond) -> NORWFUND.M
-            # Row 2 (Norske fond) -> NORWFUND.NORWFUND.M
-            if occurrence_num == 1:  # First occurrence
-                norwfund_m = [m for m in mappings if m['measure_code'].endswith('.NORWFUND.M') and m['measure_code'].count('NORWFUND') == 1]
-                if norwfund_m:
-                    print(f"[CONTEXT-V2] Row {row_idx} Occ{occurrence_num}: Using .NORWFUND.M for '{config_row}'")
-                    return norwfund_m
-            elif occurrence_num == 2:  # Second occurrence
-                norwfund_norwfund = [m for m in mappings if '.NORWFUND.NORWFUND.M' in m['measure_code']]
-                if norwfund_norwfund:
-                    print(f"[CONTEXT-V2] Row {row_idx} Occ{occurrence_num}: Using .NORWFUND.NORWFUND.M for '{config_row}'")
-                    return norwfund_norwfund
+            norwfund_norwfund = [m for m in mappings if '.NORWFUND.NORWFUND.M' in m['measure_code']]
+            if norwfund_norwfund:
+                print(f"[CONTEXT-V2] Row {row_idx}: Using .NORWFUND.NORWFUND.M for '{config_row}' (child of Norske Fond)")
+                return norwfund_norwfund
 
         # Special handling for "Kombinasjonsfond"
         elif config_row == "Kombinasjonsfond":
@@ -1240,6 +1244,14 @@ class ImprovedNORFDataMapper:
                 measure_codes_ordered.append(measure_code)
                 measure_descriptions[measure_code] = measure_desc
 
+        # Build value_multiplier lookup from config (e.g. CHANCAPER.TOTAL.M needs ×100)
+        value_multiplier_lookup = {}
+        for mapping in self.mapping_config:
+            mc = mapping.get("Measure Code", "")
+            mult = mapping.get("value_multiplier")
+            if mc and mult:
+                value_multiplier_lookup[mc] = float(mult)
+
         # Create result DataFrame with better performance
         result_data = {'Unnamed: 0': [None, self.extracted_date]}
         for measure_code in measure_codes_ordered:
@@ -1317,11 +1329,12 @@ class ImprovedNORFDataMapper:
                 numeric_value, matching_mappings, config_column, config_row
             )
 
-            # Apply the distributed values
+            # Apply the distributed values (applying any value_multiplier from config)
             for measure_code, value in distributed_values.items():
                 if measure_code in result_df.columns:
                     current_value = result_df.at[1, measure_code]
-                    result_df.at[1, measure_code] = current_value + value
+                    multiplier = value_multiplier_lookup.get(measure_code, 1.0)
+                    result_df.at[1, measure_code] = current_value + value * multiplier
                     mapped_count += 1
                     print(f"[MAPPED] Row{row_idx} {config_column} x {config_row} -> {measure_code} = {value}")
 

@@ -56,14 +56,8 @@
       "rules": [
         {
           "occurrence": 1,
-          "target_code_pattern": ".NORWFUND.M",
-          "match_count": {"field": "NORWFUND", "count": 1},
-          "description": "First occurrence - parent level"
-        },
-        {
-          "occurrence": 2,
           "target_code_pattern": ".NORWFUND.NORWFUND.M",
-          "description": "Second occurrence - child level"
+          "description": "Single occurrence - child level (Norske Fond capital-F is the parent)"
         }
       ]
     },

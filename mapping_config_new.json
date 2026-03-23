@@ -4617,7 +4617,8 @@
     "3 level": "",
     "Measure Code": "NORF.NFAMA.CHANCAPER.TOTAL.M",
     "Measure Description": "Change in Management capital, %, Total",
-    "priority": 1
+    "priority": 1,
+    "value_multiplier": 100
   },
   {
     "Table column name": "Markedsandel Tegning tall i %",
@@ -5961,16 +5962,6 @@
   },
   {
     "Table column name": "Forvaltningskapital",
-    "Table row name": "Norske fond",
-    "1 level": "",
-    "2 level": "Norwegian Fund",
-    "3 level": "",
-    "Measure Code": "NORF.NFAMA.MANCAP.EQUITFUND.NORWFUND.M",
-    "Measure Description": "Management capital, Equity fund, Norwegian Fund",
-    "priority": 20
-  },
-  {
-    "Table column name": "Forvaltningskapital",
     "Table row name": "Kombinasjonsfond",
     "1 level": "Combination fund",
     "2 level": "",
@@ -6077,46 +6068,6 @@
     "3 level": "",
     "Measure Code": "NORF.NFAMA.CHANCAP.INTERESTFUND.OTHERFUND.M",
     "Measure Description": "Change in Management capital, Interest fund, Other interest funds",
-    "priority": 20
-  },
-  {
-    "Table column name": "Tegninger",
-    "Table row name": "Norske fond",
-    "1 level": "",
-    "2 level": "Norwegian Fund",
-    "3 level": "",
-    "Measure Code": "NORF.NFAMA.SUB.EQUITFUND.NORWFUND.M",
-    "Measure Description": "Subscriptions, Equity fund, Norwegian Fund",
-    "priority": 20
-  },
-  {
-    "Table column name": "Innløsninger",
-    "Table row name": "Norske fond",
-    "1 level": "",
-    "2 level": "Norwegian Fund",
-    "3 level": "",
-    "Measure Code": "NORF.NFAMA.REDEM.EQUITFUND.NORWFUND.M",
-    "Measure Description": "Redemption, Equity fund, Norwegian Fund",
-    "priority": 20
-  },
-  {
-    "Table column name": "Netto Tegning",
-    "Table row name": "Norske fond",
-    "1 level": "",
-    "2 level": "Norwegian Fund",
-    "3 level": "",
-    "Measure Code": "NORF.NFAMA.NETSUB.EQUITFUND.NORWFUND.M",
-    "Measure Description": "Net subscriptions, Equity fund, Norwegian Fund",
-    "priority": 20
-  },
-  {
-    "Table column name": "Endring i FK",
-    "Table row name": "Norske fond",
-    "1 level": "",
-    "2 level": "Norwegian Fund",
-    "3 level": "",
-    "Measure Code": "NORF.NFAMA.CHANCAP.EQUITFUND.NORWFUND.M",
-    "Measure Description": "Change in Management capital, Equity fund, Norwegian Fund",
     "priority": 20
   },
   {
